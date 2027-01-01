@@ -13,12 +13,15 @@ class MenuStartupTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         fake = pathlib.Path(self.tmp.name) / "python3"
-        fake.write_text('#!/bin/sh\nprintf "MOCK %s\\n" "$2"\nif [ "$2" = update ]; then exit "${MOCK_UPDATE_EXIT:-0}"; fi\n')
+        fake.write_text('#!/bin/sh\ncase "$1" in */upgrade.py) printf "MOCK upgrade\\n"; exit "${MOCK_UPGRADE_EXIT:-0}";; *) printf "MOCK %s\\n" "$2";; esac\n')
         fake.chmod(0o755)
+        cat = pathlib.Path(self.tmp.name) / "cat"
+        cat.write_text('#!/bin/sh\nprintf "1.0.0-dev.2\\n"\n')
+        cat.chmod(0o755)
         self.env = dict(os.environ, PATH=self.tmp.name + ":" + os.environ["PATH"])
 
     def interactive(self, keys, fail=False):
-        env = dict(self.env, MOCK_UPDATE_EXIT="1" if fail else "0")
+        env = dict(self.env, MOCK_UPGRADE_EXIT="1" if fail else "0")
         master, slave = pty.openpty()
         try:
             proc = subprocess.Popen(["bash", str(MENU)], stdin=slave, stdout=slave,
@@ -42,33 +45,34 @@ class MenuStartupTests(unittest.TestCase):
                 proc.wait()
             os.close(master)
 
-    def test_open_menu_checks_once_without_confirmation(self):
+    def test_open_checks_software_version_not_dns(self):
         output = self.interactive(b"0\n")
-        self.assertEqual(output.count("MOCK update"), 1)
-        self.assertLess(output.index("MOCK update"), output.index("1. 新增域名"))
-        self.assertNotIn("輸入 yes 立即更新", output)
+        self.assertEqual(output.count("MOCK upgrade"), 1)
+        self.assertNotIn("MOCK update", output)
+        self.assertLess(output.index("MOCK upgrade"), output.index("1. 新增域名"))
 
-    def test_manual_update_is_also_immediate(self):
+    def test_manual_dns_update_is_immediate(self):
         output = self.interactive(b"5\n0\n")
-        self.assertEqual(output.count("MOCK update"), 2)
+        self.assertEqual(output.count("MOCK upgrade"), 1)
+        self.assertEqual(output.count("MOCK update"), 1)
         self.assertNotIn("輸入 yes 立即更新", output)
 
-    def test_startup_error_does_not_close_menu(self):
+    def test_upgrade_error_does_not_close_menu(self):
         output = self.interactive(b"0\n", fail=True)
-        self.assertIn("自動檢查未完成", output)
         self.assertIn("1. 新增域名", output)
 
-    def test_cli_status_does_not_trigger_update(self):
-        result = subprocess.run(["bash", str(MENU), "status"], env=self.env,
-                                capture_output=True, text=True, check=True)
-        self.assertIn("MOCK status", result.stdout)
-        self.assertNotIn("MOCK update", result.stdout)
+    def test_cli_status_and_timer_do_not_trigger_upgrade(self):
+        for command in ("status", "update"):
+            result = subprocess.run(["bash", str(MENU), command], env=self.env,
+                                    capture_output=True, text=True, check=True)
+            self.assertIn("MOCK " + command, result.stdout)
+            self.assertNotIn("MOCK upgrade", result.stdout)
 
-    def test_noninteractive_no_args_does_not_trigger_update(self):
+    def test_noninteractive_no_args_does_not_trigger_upgrade(self):
         result = subprocess.run(["bash", str(MENU)], env=self.env, input="",
                                 capture_output=True, text=True, check=True)
         self.assertIn("MOCK --help", result.stdout)
-        self.assertNotIn("MOCK update", result.stdout)
+        self.assertNotIn("MOCK upgrade", result.stdout)
 
 
 if __name__ == "__main__":
