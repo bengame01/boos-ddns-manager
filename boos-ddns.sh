@@ -17,8 +17,7 @@ while true; do
        read -r -p '類型 [A/AAAA]: ' kind
        python3 "$core" remove "$name" "$kind" || true;;
     4) python3 "$core" dry-run || true;;
-    5) read -r -p '輸入 yes 立即更新: ' answer
-       [ "$answer" != yes ] || python3 "$core" update || true;;
+    5) python3 "$core" update || true;;
     6) python3 "$core" status || true;;
     7) python3 "$core" logs || true;;
     8) read -r -p '網卡（留空自動）: ' nic
