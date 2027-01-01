@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Standalone read-only preflight; safe to run without installation.
 set -u
-printf 'BOOS DDNS Manager v1.0.0-dev.1 — Universal Dry Run\n'
+printf 'BOOS DDNS Manager v1.0.0-dev.2 — Universal Dry Run\n'
 uname -sm
 if [ -r /etc/os-release ]; then grep -E '^(ID|VERSION_ID)=' /etc/os-release; fi
 blocked=0
