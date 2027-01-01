@@ -16,7 +16,7 @@ esac
 [ "$(id -u)" -eq 0 ] || { echo '請使用 sudo -i'; exit 1; }
 bash dry-run.sh
 python3 ddns.py preflight
-for f in ddns.py boos-ddns.sh systemd/boos-ddns-manager.service systemd/boos-ddns-manager.timer VERSION; do
+for f in ddns.py upgrade.py boos-ddns.sh systemd/boos-ddns-manager.service systemd/boos-ddns-manager.timer VERSION; do
   [ -f "$f" ] || { echo "Missing file: $f"; exit 1; }
 done
 # Check unit names including vendor units and masks. No dispatcher overwrite.
@@ -47,7 +47,7 @@ rollback() {
     [ "$made_service" -eq 0 ] || rm -f -- "$service"
     [ "$made_bin" -eq 0 ] || rm -f -- "$bin"
     [ "$made_cfg" -eq 0 ] || { rm -f -- "$cfg/config.json"; rmdir -- "$cfg" || true; }
-    [ "$made_opt" -eq 0 ] || { rm -f -- "$opt/ddns.py" "$opt/boos-ddns.sh" "$opt/VERSION"; rmdir -- "$opt" || true; }
+    [ "$made_opt" -eq 0 ] || { rm -f -- "$opt/ddns.py" "$opt/upgrade.py" "$opt/boos-ddns.sh" "$opt/VERSION"; rmdir -- "$opt" || true; }
     if [ "$unit_reload" -eq 1 ]; then systemctl daemon-reload || true; fi
   fi
   exit "$code"
@@ -55,7 +55,7 @@ rollback() {
 trap rollback EXIT
 mkdir -m 0755 -- "$opt"; made_opt=1
 mkdir -m 0700 -- "$cfg"; made_cfg=1
-install -m 0644 ddns.py VERSION "$opt/"
+install -m 0644 ddns.py upgrade.py VERSION "$opt/"
 install -m 0755 boos-ddns.sh "$opt/"
 # Empty configuration. No token, DNS target, or API call at install.
 printf '%s\n' '{"schema":1,"mode":"dual","ipv6_interface":"","records":[]}' > "$cfg/config.json"
