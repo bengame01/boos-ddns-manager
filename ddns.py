@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BOOS DDNS Manager v1.0.0-dev.1 — no third-party Python modules."""
+"""BOOS DDNS Manager v1.0.0-dev.2 — no third-party Python modules."""
 import argparse
 import contextlib
 import fcntl
@@ -16,7 +16,7 @@ import sys
 import tempfile
 from urllib.parse import urlencode
 
-VERSION = "1.0.0-dev.1"
+VERSION = "1.0.0-dev.2"
 CONFIG = Path("/etc/boos-ddns-manager/config.json")
 LOCK = Path("/run/lock/boos-ddns-manager.lock")
 UNIT = "boos-ddns-manager"
